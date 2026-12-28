@@ -1,4 +1,4 @@
-"""AegisGate Pipeline Self-Defense Auditor (stdlib only).
+"""Latch Pipeline Self-Defense Auditor (stdlib only).
 
 Defends the CI/CD pipeline itself against supply-chain attacks such as:
 - Action tag-hijacking (enforces 40-char immutable commit SHAs on uses:)
@@ -41,7 +41,7 @@ def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, A
             if not action.startswith("./") and not action.startswith("docker://"):
                 if "@" not in action:
                     findings.append({
-                        "rule": "aegis-action-unpinned",
+                        "rule": "latch-action-unpinned",
                         "severity": "HIGH",
                         "location": f"{path}:{idx}",
                         "message": f"Action '{action}' has no version or commit SHA.",
@@ -50,7 +50,7 @@ def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, A
                     ref = action.rsplit("@", 1)[1]
                     if not SHA_PIN_RE.match(ref) and not allow_floating:
                         findings.append({
-                            "rule": "aegis-action-sha-pinning",
+                            "rule": "latch-action-sha-pinning",
                             "severity": "HIGH",
                             "location": f"{path}:{idx}",
                             "message": f"Action '{action}' uses floating ref '@{ref}'. Pin to a 40-char commit SHA.",
@@ -59,7 +59,7 @@ def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, A
         pm = PERM_RE.match(line)
         if pm and pm.group(1).lower() in {"contents", "permissions", "actions", "packages"}:
             findings.append({
-                "rule": "aegis-overbroad-permissions",
+                "rule": "latch-overbroad-permissions",
                 "severity": "MEDIUM",
                 "location": f"{path}:{idx}",
                 "message": f"Overbroad permission '{pm.group(1)}: {pm.group(2)}'. Prefer least-privilege read access.",
@@ -67,7 +67,7 @@ def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, A
 
         if has_pr_target and UNSAFE_CHECKOUT_RE.search(line):
             findings.append({
-                "rule": "aegis-pr-target-checkout",
+                "rule": "latch-pr-target-checkout",
                 "severity": "CRITICAL",
                 "location": f"{path}:{idx}",
                 "message": "pull_request_target/workflow_run checks out untrusted PR head ref/sha.",
@@ -75,7 +75,7 @@ def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, A
 
         if SCRIPT_INJECTION_RE.search(line):
             findings.append({
-                "rule": "aegis-pr-script-injection",
+                "rule": "latch-pr-script-injection",
                 "severity": "CRITICAL",
                 "location": f"{path}:{idx}",
                 "message": "Untrusted github.event.pull_request.* interpolation inside workflow (ForkJack/script injection risk).",
@@ -114,7 +114,7 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"findings": findings, "count": len(findings)}, indent=2), encoding="utf-8")
 
-    print(f"[AegisGate] Pipeline Audit: {len(findings)} finding(s)")
+    print(f"[Latch] Pipeline Audit: {len(findings)} finding(s)")
     for f in findings:
         print(f"  [{f['severity']}] {f['rule']} @ {f['location']} — {f['message']}")
     if findings and not args.warn_only:

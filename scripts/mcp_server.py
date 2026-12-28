@@ -1,4 +1,4 @@
-"""Minimal stdio MCP server wrapper for AegisGate (stdlib JSON-RPC 2.0).
+"""Minimal stdio MCP server wrapper for Latch (stdlib JSON-RPC 2.0).
 
 Lets AI coding agents run pipeline_audit and read security-summary/OpenVEX
 before opening a PR.
@@ -16,17 +16,17 @@ from scripts.pipeline_audit import audit_directory  # noqa: E402
 
 TOOLS = [
     {
-        "name": "aegis_pipeline_audit",
+        "name": "latch_pipeline_audit",
         "description": "Audit .github/workflows for floating action tags and overbroad permissions.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
-        "name": "aegis_read_summary",
+        "name": "latch_read_summary",
         "description": "Read the latest reports/security-summary.json output.",
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
-        "name": "aegis_read_openvex",
+        "name": "latch_read_openvex",
         "description": "Read the latest reports/openvex.json statements.",
         "inputSchema": {"type": "object", "properties": {}},
     },
@@ -40,18 +40,18 @@ def handle_request(req: dict) -> dict | None:
         return {"jsonrpc": "2.0", "id": req_id, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "aegisgate-mcp", "version": "1.0.0"},
+            "serverInfo": {"name": "latch-mcp", "version": "1.0.0"},
         }}
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
     if method == "tools/call":
         name = req.get("params", {}).get("name")
-        if name == "aegis_pipeline_audit":
+        if name == "latch_pipeline_audit":
             data = {"findings": audit_directory(ROOT / ".github" / "workflows")}
-        elif name == "aegis_read_summary":
+        elif name == "latch_read_summary":
             p = ROOT / "reports" / "security-summary.json"
             data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "not generated"}
-        elif name == "aegis_read_openvex":
+        elif name == "latch_read_openvex":
             p = ROOT / "reports" / "openvex.json"
             data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"error": "not generated"}
         else:

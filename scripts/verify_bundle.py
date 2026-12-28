@@ -35,7 +35,7 @@ def verify_bundle(bundle_path: Path) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Verify Latch release evidence bundle integrity")
-    ap.add_argument("--bundle", default="reports/aegisgate-evidence-bundle.zip")
+    ap.add_argument("--bundle", default="reports/latch-evidence-bundle.zip")
     args = ap.parse_args()
 
     errors = verify_bundle(Path(args.bundle))

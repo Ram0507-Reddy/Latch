@@ -1,1 +1,1 @@
-Welcome to AegisGate hardened demo service.
+Welcome to Latch hardened demo service.

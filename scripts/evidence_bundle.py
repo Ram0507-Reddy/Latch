@@ -1,6 +1,6 @@
-"""AegisGate Audit-Ready Release Evidence Bundle (stdlib only).
+"""Latch Audit-Ready Release Evidence Bundle (stdlib only).
 
-Packages security-summary.json, openvex.json, aegisgate.sarif, sbom.cdx.json,
+Packages security-summary.json, openvex.json, latch.sarif, sbom.cdx.json,
 sbom-diff.md, pipeline-audit.json, dep-firewall.json, and security-report.html
 into one zip archive with a SHA-256 manifest for SOC 2 / ISO 27001 / NIST audits.
 """
@@ -18,7 +18,7 @@ DEFAULT_FILES = [
     "security-summary.md",
     "security-report.html",
     "openvex.json",
-    "aegisgate.sarif",
+    "latch.sarif",
     "pipeline-audit.json",
     "dep-firewall.json",
     "sbom.cdx.json",
@@ -56,11 +56,11 @@ def build_bundle(reports_dir: Path, out_zip: Path, algorithm: str = "sha384") ->
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reports-dir", default="reports")
-    ap.add_argument("--out", default="reports/aegisgate-evidence-bundle.zip")
+    ap.add_argument("--out", default="reports/latch-evidence-bundle.zip")
     args = ap.parse_args()
 
     manifest = build_bundle(Path(args.reports_dir), Path(args.out))
-    print(f"[AegisGate] Evidence bundle written: {args.out} ({len(manifest['files'])} files hashed)")
+    print(f"[Latch] Evidence bundle written: {args.out} ({len(manifest['files'])} files hashed)")
 
 
 if __name__ == "__main__":

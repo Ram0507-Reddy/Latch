@@ -1,4 +1,4 @@
-"""Deliberately INSECURE example for demonstrating AegisGate detection.
+"""Deliberately INSECURE example for demonstrating Latch detection.
 
 DO NOT DEPLOY. This file exists solely so the pipeline's demo mode and
 before/after tests prove that Semgrep, Gitleaks, and security tests catch

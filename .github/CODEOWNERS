@@ -1,7 +1,7 @@
 # Require security-owner review before modifying CI gates, waivers, or policies.
 /.github/workflows/ @Ram0507-Reddy
-/.aegis/policy.json @Ram0507-Reddy
-/.aegis/waivers.json @Ram0507-Reddy
-/.aegis/semgrep-rules.yml @Ram0507-Reddy
+/.latch/policy.json @Ram0507-Reddy
+/.latch/waivers.json @Ram0507-Reddy
+/.latch/semgrep-rules.yml @Ram0507-Reddy
 /scripts/risk_gate.py @Ram0507-Reddy
 /scripts/pipeline_audit.py @Ram0507-Reddy

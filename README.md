@@ -13,7 +13,7 @@
 | **Alert fatigue** from raw CVE counts | `scripts/risk_gate.py` normalizes Semgrep, Trivy, Gitleaks, `pip-audit`, and `pipeline_audit` findings into **one risk-weighted score** using severity, reachability, and exploitability multipliers. |
 | **Unreachable transitive CVEs blocking builds** | **Python AST reachability** (`ast` module) parses imports in `app/` and dampens unimported packages (`0.25x`), auto-exporting them to **OpenVEX** as `not_affected`. |
 | **No real exploitability signal** | Optional live **CISA KEV** + **FIRST EPSS** enrichment (`--enrich`, offline-safe) amplifies actively exploited CVEs and dampens near-zero-probability ones. |
-| **Permanent "ignore" comments** | `.aegis/waivers.json` enforces **time-boxed expiring waivers**. Expired waivers automatically fail the build. |
+| **Permanent "ignore" comments** | `.latch/waivers.json` enforces **time-boxed expiring waivers**. Expired waivers automatically fail the build. |
 | **CI/CD pipeline supply-chain attacks** | `scripts/pipeline_audit.py` detects floating action tags (enforcing 40-char commit SHAs), overbroad `permissions:`, `pull_request_target` / `workflow_run` misuse, and ForkJack script-injection (`${{ github.event.pull_request.* }}`). |
 | **Malicious packages running during `pip install`** | `scripts/dep_firewall.py` runs **pre-install** to catch typosquatting (`difflib`), unpinned versions, missing `--hash=sha256`, and packages published `<72h` ago (PyPI JSON API). |
 | **Legacy repos turning off security gates** | **Diff-aware PR ratchet** (`--baseline`) tracks existing debt separately and blocks net-new high-risk findings. |
@@ -30,7 +30,7 @@ Push / PR / Manual Dispatch
   │
   ├─ 1. Pipeline Self-Defense    ── scripts/pipeline_audit.py   (SHA-pinning, perms, ForkJack)
   ├─ 2. Pre-Install Dep Firewall ── scripts/dep_firewall.py     (typosquat, pins, hashes, 72h age)
-  ├─ 3. SAST + AI Guardrails     ── Semgrep (.aegis/semgrep-rules.yml + p/python)
+  ├─ 3. SAST + AI Guardrails     ── Semgrep (.latch/semgrep-rules.yml + p/python)
   ├─ 4. Secret Scanning          ── Gitleaks (.gitleaks.toml)
   ├─ 5. Dependency SCA           ── pip-audit (requirements.txt)
   ├─ 6. Container Build & Scan   ── Docker (non-root) + Trivy CLI (--ignore-unfixed)
@@ -56,7 +56,7 @@ Push / PR / Manual Dispatch
 - **PyPI Cooldown (live):** Verified `requests==2.32.3` release age `>= 72h` (`True`).
 - **Live Dynamic Probe:** Ran `app/main.py` on `127.0.0.1:18080` → `/health` `200` (`X-Content-Type-Options: nosniff`), SQLi payload `404`, path traversal `403` (**PASS**).
 - **Fuzz Smoke Gate:** `python scripts/fuzz_smoke.py` caught a real `UnicodeEncodeError` crash on surrogate `\ud800` in `get_user()`, fixed in `app/main.py`, and now passes **13/13 adversarial payloads × 3 boundaries** (**PASS**).
-- **Evidence Bundle:** Packaged **8 files** with **SHA-384** manifest integrity hashes into `reports/aegisgate-evidence-bundle.zip` and verified via `scripts/verify_bundle.py`.
+- **Evidence Bundle:** Packaged **8 files** with **SHA-384** manifest integrity hashes into `reports/latch-evidence-bundle.zip` and verified via `scripts/verify_bundle.py`.
 
 ### External Benchmark (`simplest-sast-vulnerable`, 2026-12-28)
 Combined `iac_audit.py` + `cbom_scan.py` + `dep_firewall.py` outputs evaluated by `scripts/risk_gate.py`:
@@ -81,7 +81,7 @@ Latch/
 ├── .github/
 │   ├── CODEOWNERS                        # Requires owner review on workflows, policies, waivers
 │   └── workflows/security-gate.yml       # Full CI/CD security pipeline
-├── .aegis/
+├── .latch/
 │   ├── policy.json                       # Risk weights & failure thresholds
 │   ├── waivers.json                      # Time-boxed expiring waivers
 │   └── semgrep-rules.yml                 # Custom SAST + AI-era guardrail rules
@@ -121,11 +121,11 @@ python scripts/dep_firewall.py --requirements requirements.txt --out reports/dep
 python scripts/pipeline_audit.py --dir .github/workflows --out reports/pipeline-audit.json --warn-only
 
 # 3. Evaluate risk gate (outputs JSON, OpenVEX, SARIF)
-python scripts/risk_gate.py --enrich --out reports/security-summary.json --openvex reports/openvex.json --sarif reports/aegisgate.sarif
+python scripts/risk_gate.py --enrich --out reports/security-summary.json --openvex reports/openvex.json --sarif reports/latch.sarif
 
 # 4. Generate HTML/Markdown report & SHA-256 evidence bundle
 python scripts/report.py --input reports/security-summary.json
-python scripts/evidence_bundle.py --reports-dir reports --out reports/aegisgate-evidence-bundle.zip
+python scripts/evidence_bundle.py --reports-dir reports --out reports/latch-evidence-bundle.zip
 ```
 
 ---

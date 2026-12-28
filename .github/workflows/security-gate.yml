@@ -52,7 +52,7 @@ jobs:
           if [ "${{ github.event.inputs.scan_insecure_demo }}" = "true" ]; then
             TARGET="examples"
           fi
-          semgrep scan --config .aegis/semgrep-rules.yml --config p/python --json --output reports/semgrep.json "$TARGET" || true
+          semgrep scan --config .latch/semgrep-rules.yml --config p/python --json --output reports/semgrep.json "$TARGET" || true
 
       - name: Run Gitleaks secret scanning
         uses: gitleaks/gitleaks-action@v2
@@ -72,18 +72,18 @@ jobs:
         run: pip-audit -r requirements.txt -f json -o reports/pip-audit.json || true
 
       - name: Build container image
-        run: docker build -t aegis-gate-demo:ci .
+        run: docker build -t latch-demo:ci .
 
       - name: Install Trivy CLI
         run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
 
       - name: Run Trivy container & filesystem scan
         run: |
-          trivy image --ignore-unfixed --format json --output reports/trivy.json --severity CRITICAL,HIGH --exit-code 0 aegis-gate-demo:ci
+          trivy image --ignore-unfixed --format json --output reports/trivy.json --severity CRITICAL,HIGH --exit-code 0 latch-demo:ci
 
       - name: Generate CycloneDX SBOM
         run: |
-          trivy image --format cyclonedx --output reports/sbom.cdx.json --exit-code 0 aegis-gate-demo:ci
+          trivy image --format cyclonedx --output reports/sbom.cdx.json --exit-code 0 latch-demo:ci
 
       - name: Diff CycloneDX SBOM
         run: python scripts/sbom_diff.py --old reports/sbom-prev.cdx.json --new reports/sbom.cdx.json --out reports/sbom-diff.md
@@ -98,13 +98,13 @@ jobs:
       - name: Run executable security regression tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
 
-      - name: Enforce AegisGate risk-weighted policy gate (KEV/EPSS + AST + OpenVEX + SARIF)
+      - name: Enforce Latch risk-weighted policy gate (KEV/EPSS + AST + OpenVEX + SARIF)
         id: gate
         run: |
           set +e
           python scripts/risk_gate.py \
-            --policy .aegis/policy.json \
-            --waivers .aegis/waivers.json \
+            --policy .latch/policy.json \
+            --waivers .latch/waivers.json \
             --semgrep reports/semgrep.json \
             --trivy reports/trivy.json \
             --gitleaks reports/gitleaks.json \
@@ -113,7 +113,7 @@ jobs:
             --enrich \
             --out reports/security-summary.json \
             --openvex reports/openvex.json \
-            --sarif reports/aegisgate.sarif
+            --sarif reports/latch.sarif
           GATE_EXIT=$?
           python scripts/report.py \
             --input reports/security-summary.json \
@@ -124,11 +124,11 @@ jobs:
           exit $GATE_EXIT
 
       - name: Upload SARIF to GitHub Code Scanning
-        if: always() && hashFiles('reports/aegisgate.sarif') != ''
+        if: always() && hashFiles('reports/latch.sarif') != ''
         uses: github/codeql-action/upload-sarif@v4
         continue-on-error: true
         with:
-          sarif_file: reports/aegisgate.sarif
+          sarif_file: reports/latch.sarif
 
       - name: Upload security report, OpenVEX, SARIF & SBOM artifacts
         if: always()
@@ -141,7 +141,7 @@ jobs:
             reports/security-summary.md
             reports/pipeline-audit.json
             reports/openvex.json
-            reports/aegisgate.sarif
+            reports/latch.sarif
             reports/sbom.cdx.json
             reports/sbom-diff.md
           retention-days: 30

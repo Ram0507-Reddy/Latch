@@ -1,4 +1,4 @@
-"""Executable security regression tests for AegisGate (2027 Edition)."""
+"""Executable security regression tests for Latch (2027 Edition)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -105,7 +105,7 @@ class TestRiskGate2027(unittest.TestCase):
 
     def test_baseline_ratchet_allows_existing_debt(self) -> None:
         f = {
-            "id": "aegis-sqli-fstring",
+            "id": "latch-sqli-fstring",
             "tool": "semgrep",
             "category": "SAST",
             "severity": "HIGH",
@@ -151,9 +151,9 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
                 encoding="utf-8",
             )
             rules = {f["rule"] for f in audit_workflow(wf)}
-            self.assertIn("aegis-action-sha-pinning", rules)
-            self.assertIn("aegis-overbroad-permissions", rules)
-            self.assertIn("aegis-pr-target-checkout", rules)
+            self.assertIn("latch-action-sha-pinning", rules)
+            self.assertIn("latch-overbroad-permissions", rules)
+            self.assertIn("latch-pr-target-checkout", rules)
 
     def test_sbom_diff(self) -> None:
         diff = diff_sboms({"a": "1.0", "b": "2.0"}, {"b": "2.1", "c": "3.0"})
@@ -169,15 +169,15 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
                 encoding="utf-8",
             )
             rules = {f["rule"] for f in audit_workflow(wf)}
-            self.assertIn("aegis-pr-script-injection", rules)
+            self.assertIn("latch-pr-script-injection", rules)
 
     def test_dep_firewall_typosquat_and_unpinned(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             req = Path(td) / "requirements.txt"
             req.write_text("reqeusts\n", encoding="utf-8")
             rules = {f["rule"] for f in scan_requirements(req, online=False)}
-            self.assertIn("aegis-dep-typosquat", rules)
-            self.assertIn("aegis-dep-unpinned", rules)
+            self.assertIn("latch-dep-typosquat", rules)
+            self.assertIn("latch-dep-unpinned", rules)
 
     def test_evidence_bundle_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -1,4 +1,4 @@
-"""AegisGate Unified Security Report Generator (HTML + Markdown)."""
+"""Latch Unified Security Report Generator (HTML + Markdown)."""
 from __future__ import annotations
 
 import argparse
@@ -31,7 +31,7 @@ def render_html(summary: dict) -> str:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>AegisGate Security Report</title>
+<title>Latch Security Report</title>
 <style>
   :root {{ --bg:#0b0f19; --card:#111827; --border:#1f2937; --text:#e5e7eb; --muted:#9ca3af; }}
   * {{ box-sizing:border-box; }}
@@ -62,7 +62,7 @@ def render_html(summary: dict) -> str:
 <div class="wrap">
   <header>
     <div>
-      <h1>AegisGate Security Report</h1>
+      <h1>Latch Security Report</h1>
       <div style="color:var(--muted);font-size:.85rem;">Generated {html.escape(summary['generated_at'])}</div>
     </div>
     <span class="badge">{status}</span>
@@ -79,7 +79,7 @@ def render_html(summary: dict) -> str:
     <tbody>{table_body}</tbody>
   </table>
   <footer>
-    AegisGate ASPM Evidence Report &bull; Semgrep + Trivy + Gitleaks + pip-audit + Pipeline Audit + Dep Firewall + Live Probe<br/>
+    Latch ASPM Evidence Report &bull; Semgrep + Trivy + Gitleaks + pip-audit + Pipeline Audit + Dep Firewall + Live Probe<br/>
     Compliance Controls: <strong>OWASP Top 10 (A03/A06/A07/A08)</strong> &bull; <strong>NIST SSDF (PW.4, PW.7, RV.1)</strong> &bull; <strong>SOC 2 CC7.1</strong>
   </footer>
 </div>
@@ -90,7 +90,7 @@ def render_html(summary: dict) -> str:
 def render_markdown(summary: dict) -> str:
     icon = "PASS" if summary["status"] == "PASS" else "FAIL"
     lines = [
-        f"## AegisGate Security Gate: **{icon}**",
+        f"## Latch Security Gate: **{icon}**",
         "",
         f"| Metric | Value |",
         f"|---|---|",
@@ -116,7 +116,7 @@ def main() -> None:
     summary = json.loads(Path(args.input).read_text(encoding="utf-8"))
     Path(args.html).write_text(render_html(summary), encoding="utf-8")
     Path(args.md).write_text(render_markdown(summary), encoding="utf-8")
-    print(f"[AegisGate] Report written: {args.html} and {args.md}")
+    print(f"[Latch] Report written: {args.html} and {args.md}")
 
 
 if __name__ == "__main__":

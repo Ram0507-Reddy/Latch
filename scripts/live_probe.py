@@ -1,6 +1,6 @@
-"""AegisGate Live Dynamic Regression Probe (stdlib only).
+"""Latch Live Dynamic Regression Probe (stdlib only).
 
-Probes a running AegisGate HTTP server or ephemeral container on 127.0.0.1 to
+Probes a running Latch HTTP server or ephemeral container on 127.0.0.1 to
 verify security headers and live rejection of SQLi / path traversal payloads.
 """
 from __future__ import annotations
@@ -44,17 +44,17 @@ def run_probe(base_url: str) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Live dynamic security probe for AegisGate")
+    ap = argparse.ArgumentParser(description="Live dynamic security probe for Latch")
     ap.add_argument("--url", default="http://127.0.0.1:8080")
     args = ap.parse_args()
 
     failures = run_probe(args.url)
     if failures:
-        print("[AegisGate] Live Probe: FAIL")
+        print("[Latch] Live Probe: FAIL")
         for f in failures:
             print(f"  - {f}")
         return 1
-    print(f"[AegisGate] Live Probe: PASS ({args.url})")
+    print(f"[Latch] Live Probe: PASS ({args.url})")
     return 0
 
 

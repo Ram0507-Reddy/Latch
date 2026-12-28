@@ -1,4 +1,4 @@
-"""AegisGate Risk-Weighted Policy Engine (2027 Edition, stdlib only).
+"""Latch Risk-Weighted Policy Engine (2027 Edition, stdlib only).
 
 Features:
 - Normalizes Semgrep, Trivy, Gitleaks, pip-audit, and pipeline_audit findings.
@@ -308,7 +308,7 @@ def export_openvex(summary: dict[str, Any]) -> dict[str, Any]:
             "products": [{"@id": w.get("package") or w["location"]}],
             "status": "not_affected",
             "justification": "vulnerable_code_not_in_execute_path",
-            "impact_statement": w.get("waiver_reason", "Time-boxed AegisGate waiver"),
+            "impact_statement": w.get("waiver_reason", "Time-boxed Latch waiver"),
         })
     for f in summary.get("findings", []):
         if f.get("package") and not f.get("reachable", True):
@@ -321,8 +321,8 @@ def export_openvex(summary: dict[str, Any]) -> dict[str, Any]:
             })
     return {
         "@context": "https://openvex.dev/ns/v0.2.0",
-        "@id": f"https://aegisgate.local/vex/{summary['generated_at']}",
-        "author": "AegisGate CI/CD Policy Engine",
+        "@id": f"https://latch.local/vex/{summary['generated_at']}",
+        "author": "Latch CI/CD Policy Engine",
         "timestamp": summary["generated_at"],
         "version": 1,
         "statements": statements,
@@ -361,16 +361,16 @@ def export_sarif(summary: dict[str, Any]) -> dict[str, Any]:
         "version": "2.1.0",
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "runs": [{
-            "tool": {"driver": {"name": "AegisGate", "version": "2.0.0"}},
+            "tool": {"driver": {"name": "Latch", "version": "2.0.0"}},
             "results": results,
         }],
     }
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="AegisGate risk-weighted CI/CD policy gate")
-    ap.add_argument("--policy", default=".aegis/policy.json")
-    ap.add_argument("--waivers", default=".aegis/waivers.json")
+    ap = argparse.ArgumentParser(description="Latch risk-weighted CI/CD policy gate")
+    ap.add_argument("--policy", default=".latch/policy.json")
+    ap.add_argument("--waivers", default=".latch/waivers.json")
     ap.add_argument("--semgrep", default="reports/semgrep.json")
     ap.add_argument("--trivy", default="reports/trivy.json")
     ap.add_argument("--gitleaks", default="reports/gitleaks.json")
@@ -381,7 +381,7 @@ def main() -> int:
     ap.add_argument("--enrich", action="store_true", help="Fetch live CISA KEV + FIRST EPSS metadata")
     ap.add_argument("--out", default="reports/security-summary.json")
     ap.add_argument("--openvex", default="reports/openvex.json")
-    ap.add_argument("--sarif", default="reports/aegisgate.sarif")
+    ap.add_argument("--sarif", default="reports/latch.sarif")
     args = ap.parse_args()
 
     policy = load_json(Path(args.policy)) or {}
@@ -421,7 +421,7 @@ def main() -> int:
     Path(args.sarif).write_text(json.dumps(export_sarif(result), indent=2), encoding="utf-8")
 
     print(
-        f"[AegisGate] Status={result['status']} RiskScore={result['risk_score']}/{result['max_risk_score']} "
+        f"[Latch] Status={result['status']} RiskScore={result['risk_score']}/{result['max_risk_score']} "
         f"Active={result['counts']['active']} Baseline={result['counts']['baseline_debt']} Waived={result['counts']['waived']}"
     )
     for reason in result["blocking_reasons"]:

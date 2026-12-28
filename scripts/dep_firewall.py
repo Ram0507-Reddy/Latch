@@ -1,4 +1,4 @@
-"""AegisGate Pre-Install Dependency Firewall (stdlib only).
+"""Latch Pre-Install Dependency Firewall (stdlib only).
 
 Runs BEFORE `pip install` to catch malicious/risky packages:
 - Typosquatting against popular PyPI packages (difflib similarity)
@@ -74,7 +74,7 @@ def scan_requirements(path: Path, online: bool = False, min_age_hours: int = 72)
             matches = difflib.get_close_matches(name_l, TOP_PYPI, n=1, cutoff=0.82)
             if matches:
                 findings.append({
-                    "rule": "aegis-dep-typosquat",
+                    "rule": "latch-dep-typosquat",
                     "severity": "CRITICAL",
                     "location": loc,
                     "message": f"'{req['name']}' closely resembles popular package '{matches[0]}'. Verify before installing.",
@@ -82,7 +82,7 @@ def scan_requirements(path: Path, online: bool = False, min_age_hours: int = 72)
 
         if req["op"] != "==" or not req["version"]:
             findings.append({
-                "rule": "aegis-dep-unpinned",
+                "rule": "latch-dep-unpinned",
                 "severity": "MEDIUM",
                 "location": loc,
                 "message": f"Dependency '{req['name']}' is not strictly pinned with '=='.",
@@ -100,7 +100,7 @@ def scan_requirements(path: Path, online: bool = False, min_age_hours: int = 72)
             ok = check_release_age(req["name"], req["version"], min_hours=min_age_hours)
             if ok is False:
                 findings.append({
-                    "rule": "aegis-dep-cooldown",
+                    "rule": "latch-dep-cooldown",
                     "severity": "HIGH",
                     "location": loc,
                     "message": f"'{req['name']}=={req['version']}' was published <{min_age_hours}h ago (cooldown violation).",
@@ -133,7 +133,7 @@ def scan_pth_hooks(site_packages: Path) -> list[dict[str, Any]]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="AegisGate pre-install dependency firewall")
+    ap = argparse.ArgumentParser(description="Latch pre-install dependency firewall")
     ap.add_argument("--requirements", default="requirements.txt")
     ap.add_argument("--site-packages", default="", help="Optional site-packages dir to scan for .pth hooks")
     ap.add_argument("--online", action="store_true", help="Check PyPI 72h release-age cooldown")
@@ -154,7 +154,7 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"findings": findings, "count": len(findings)}, indent=2), encoding="utf-8")
 
-    print(f"[AegisGate] Dep Firewall: {len(findings)} finding(s)")
+    print(f"[Latch] Dep Firewall: {len(findings)} finding(s)")
     for f in findings:
         print(f"  [{f['severity']}] {f['rule']} @ {f['location']} — {f['message']}")
     blocking = [f for f in findings if f["severity"] in {"CRITICAL", "HIGH"}]

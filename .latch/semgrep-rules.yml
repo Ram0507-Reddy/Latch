@@ -1,5 +1,5 @@
 rules:
-  - id: aegis-sqli-fstring
+  - id: latch-sqli-fstring
     languages: [python]
     severity: ERROR
     message: Possible SQL injection via f-string passed to execute(). Use parameterized queries (?).
@@ -14,7 +14,7 @@ rules:
           $CONN.execute($Q)
       - pattern: $CONN.execute(f"...{$X}...")
 
-  - id: aegis-command-injection-shell-true
+  - id: latch-command-injection-shell-true
     languages: [python]
     severity: ERROR
     message: Subprocess invoked with shell=True. Pass an argument list with shell=False and validate inputs against an allowlist.
@@ -27,7 +27,7 @@ rules:
       - pattern: subprocess.run(..., shell=True, ...)
       - pattern: subprocess.Popen(..., shell=True, ...)
 
-  - id: aegis-hardcoded-api-key
+  - id: latch-hardcoded-api-key
     languages: [python]
     severity: ERROR
     message: Hardcoded API key or secret detected. Load credentials from environment variables or a secret manager.
@@ -38,7 +38,7 @@ rules:
     pattern-regex: "(?i)(api_key|secret|token|password)\\s*=\\s*['\"][A-Za-z0-9_\\-]{16,}['\"]"
 
   # --- AI-Generated Code Guardrails ---
-  - id: aegis-ai-disabled-tls-verify
+  - id: latch-ai-disabled-tls-verify
     languages: [python]
     severity: ERROR
     message: Disabled TLS certificate verification (verify=False). Common AI-generated shortcut that enables MITM attacks.
@@ -47,7 +47,7 @@ rules:
       category: "ai-guardrail"
     pattern-regex: "verify\\s*=\\s*False"
 
-  - id: aegis-ai-unsafe-eval-exec
+  - id: latch-ai-unsafe-eval-exec
     languages: [python]
     severity: ERROR
     message: Dynamic eval()/exec() detected. Replace with ast.literal_eval() or an explicit parser.
@@ -58,7 +58,7 @@ rules:
       - pattern: eval(...)
       - pattern: exec(...)
 
-  - id: aegis-ai-unsafe-pickle
+  - id: latch-ai-unsafe-pickle
     languages: [python]
     severity: ERROR
     message: Unsafe pickle deserialization detected. Use JSON or signed payloads instead of pickle.loads/load.
@@ -69,7 +69,7 @@ rules:
       - pattern: pickle.loads(...)
       - pattern: pickle.load(...)
 
-  - id: aegis-ai-permissive-cors
+  - id: latch-ai-permissive-cors
     languages: [python]
     severity: WARNING
     message: Overly permissive wildcard CORS ('*') detected. Restrict allowed origins explicitly.

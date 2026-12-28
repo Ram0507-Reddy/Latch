@@ -1,4 +1,4 @@
-"""AegisGate CycloneDX SBOM Diff Tool (stdlib only).
+"""Latch CycloneDX SBOM Diff Tool (stdlib only).
 
 Highlights Added / Removed / Upgraded dependencies between builds so reviewers
 immediately spot stealthy transitive dependency swaps.
@@ -51,7 +51,7 @@ def main() -> None:
 
     diff = diff_sboms(load_components(Path(args.old)), load_components(Path(args.new)))
     Path(args.out).write_text(render_md(diff), encoding="utf-8")
-    print(f"[AegisGate] SBOM diff written to {args.out}")
+    print(f"[Latch] SBOM diff written to {args.out}")
 
 
 if __name__ == "__main__":

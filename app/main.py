@@ -1,4 +1,4 @@
-"""AegisGate Demo App — Hardened minimal HTTP service (stdlib only).
+"""Latch Demo App — Hardened minimal HTTP service (stdlib only).
 
 Demonstrates secure coding patterns for:
 - SQLite parameterized queries (no SQL injection)
@@ -61,7 +61,7 @@ def health_check_host(host: str) -> list[str]:
 
 def get_api_token() -> str:
     """Secrets come from environment variables, never source code."""
-    return os.environ.get("AEGIS_API_TOKEN", "")
+    return os.environ.get("LATCH_API_TOKEN", "")
 
 
 def run_health_check(host: str) -> str:
@@ -107,5 +107,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
     server = HTTPServer(("0.0.0.0", port), Handler)
-    print(f"AegisGate demo listening on :{port}")
+    print(f"Latch demo listening on :{port}")
     server.serve_forever()
