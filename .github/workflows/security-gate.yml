@@ -72,22 +72,16 @@ jobs:
       - name: Build container image
         run: docker build -t aegis-gate-demo:ci .
 
+      - name: Install Trivy CLI
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
       - name: Run Trivy container & filesystem scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: aegis-gate-demo:ci
-          format: json
-          output: reports/trivy.json
-          severity: CRITICAL,HIGH,MEDIUM,LOW
-          exit-code: "0"
+        run: |
+          trivy image --format json --output reports/trivy.json --severity CRITICAL,HIGH,MEDIUM,LOW --exit-code 0 aegis-gate-demo:ci
 
       - name: Generate CycloneDX SBOM
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: aegis-gate-demo:ci
-          format: cyclonedx
-          output: reports/sbom.cdx.json
-          exit-code: "0"
+        run: |
+          trivy image --format cyclonedx --output reports/sbom.cdx.json --exit-code 0 aegis-gate-demo:ci
 
       - name: Diff CycloneDX SBOM
         run: python scripts/sbom_diff.py --old reports/sbom-prev.cdx.json --new reports/sbom.cdx.json --out reports/sbom-diff.md
