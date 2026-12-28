@@ -55,7 +55,8 @@ Push / PR / Manual Dispatch
 - **FIRST EPSS (live):** `CVE-2021-44228` exploit probability returned **`0.99999`**.
 - **PyPI Cooldown (live):** Verified `requests==2.32.3` release age `>= 72h` (`True`).
 - **Live Dynamic Probe:** Ran `app/main.py` on `127.0.0.1:18080` → `/health` `200` (`X-Content-Type-Options: nosniff`), SQLi payload `404`, path traversal `403` (**PASS**).
-- **Evidence Bundle:** Packaged **8 files** with SHA-256 hashes into `reports/aegisgate-evidence-bundle.zip`.
+- **Fuzz Smoke Gate:** `python scripts/fuzz_smoke.py` caught a real `UnicodeEncodeError` crash on surrogate `\ud800` in `get_user()`, fixed in `app/main.py`, and now passes **13/13 adversarial payloads × 3 boundaries** (**PASS**).
+- **Evidence Bundle:** Packaged **8 files** with **SHA-384** hashes (`192`-bit quantum margin) into `reports/aegisgate-evidence-bundle.zip` and verified via `scripts/verify_bundle.py`.
 
 ### GitHub Actions CI/CD Run
 - **SARIF Upload:** Successfully uploaded and processed by **GitHub Code Scanning** (`github/codeql-action/upload-sarif@v4`).
@@ -90,6 +91,7 @@ Latch/
 │   ├── material_diff.py                  # AST material change detector (exec/net/env/crypto)
 │   ├── cbom_scan.py                      # Post-quantum CBOM scanner (ML-KEM/ML-DSA/SLH-DSA)
 │   ├── mcp_audit.py                      # MCP & AI agent config auditor
+│   ├── fuzz_smoke.py                     # Differential/fuzz smoke gate (13 payloads x 3 boundaries)
 │   ├── report.py                         # Dark-mode HTML + Markdown report (OWASP/NIST/SOC 2)
 │   └── mcp_server.py                     # Stdio JSON-RPC MCP wrapper for coding agents
 ├── tests/test_security.py                # 20 executable security regression tests
