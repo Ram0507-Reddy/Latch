@@ -45,7 +45,7 @@ Push / PR / Manual Dispatch
 ## Verified Results (2026-12-28)
 
 ### Local Test Suite & Live Internet Checks
-- **Unit & Regression Tests:** `python -m unittest discover -s tests -p "test_*.py" -v` → **21/21 PASS** (`0.069s`)
+- **Unit & Regression Tests:** `python -m unittest discover -s tests -p "test_*.py" -v` → **24/24 PASS** (`0.140s`)
   - Hardened app blocks SQLi, path traversal, command injection, and has no hardcoded secrets.
   - Risk gate dampens unreachable deps (exported to OpenVEX), blocks KEV CVEs, respects baseline ratchet, exports SARIF 2.1.0, and fails on expired waivers.
   - Pipeline auditor detects floating action tags, overbroad permissions, `pull_request_target` checkouts, and ForkJack script injection.
@@ -64,6 +64,9 @@ Combined `iac_audit.py` + `cbom_scan.py` + `dep_firewall.py` outputs evaluated b
 - **Blocking findings:** `HIGH latch-iac-root-user` (`75.0 pts`), `HIGH cbom-md5` (`75.0 pts`)
 - **Other findings:** `MEDIUM latch-iac-latest-tag` (`25.0 pts`), 4× `LOW latch-dep-missing-hash` (`6.2 pts` each)
 - **AST reachability catch (Lesson Learned):** Running against an unseen repo exposed a real-world PyPI alias gap (`pyyaml`→`yaml`, `psycopg2-binary`→`psycopg2`) that unit tests alone missed. Fixed with an offline-safe `IMPORT_ALIASES` map in `scripts/risk_gate.py` so all 4 imported packages accurately report `reachable=True` (future upgrade: `importlib.metadata.packages_distributions()` when packages are installed).
+- **`PySASTBench` (4,019 entries):** `cbom_scan.py` → **40 findings** (`cbom-md5`: 24, `cbom-sha1`: 9, `cbom-legacy-cipher`: 4, `cbom-classical-pk`: 2, `cbom-legacy-tls`: 1); `material_diff.py` → **150 AST signals** (0 crashes).
+- **`python-insecure-app` (33 files):** **`FAIL` — `250.0 / 100.0`** (3× `HIGH latch-iac-root-user`, 1× `MEDIUM latch-iac-latest-tag`).
+- **`pipeline_audit.py` enforcement test (`--warn-only` OFF):** **4/4** intentionally broken YAMLs (`@v4` floating tag, `contents: write`, `pull_request_target` head checkout, ForkJack script injection) exited non-zero (`1`).
 
 ### GitHub Actions CI/CD Run
 - **SARIF Upload:** Successfully uploaded and processed by **GitHub Code Scanning** (`github/codeql-action/upload-sarif@v4`).
@@ -101,9 +104,11 @@ Latch/
 │   ├── cbom_scan.py                      # Post-quantum CBOM scanner (ML-KEM/ML-DSA/SLH-DSA)
 │   ├── mcp_audit.py                      # MCP & AI agent config auditor
 │   ├── fuzz_smoke.py                     # Differential/fuzz smoke gate (13 payloads x 3 boundaries)
+│   ├── autofix.py                        # Unified-diff remediation patch generator
+│   ├── verify_secrets.py                 # Opt-in read-only token liveness checker
 │   ├── report.py                         # Dark-mode HTML + Markdown report (OWASP/NIST/SOC 2)
 │   └── mcp_server.py                     # Stdio JSON-RPC MCP wrapper for coding agents
-├── tests/test_security.py                # 21 executable security regression tests
+├── tests/test_security.py                # 24 executable security regression tests
 ├── Dockerfile                            # Non-root hardened container image
 └── requirements.txt
 ```
@@ -113,7 +118,7 @@ Latch/
 ## Quick Start (Local)
 
 ```bash
-# 1. Run all 21 security regression tests
+# 1. Run all 24 security regression tests
 python -m unittest discover -s tests -p "test_*.py" -v
 
 # 2. Run pre-install dependency firewall & pipeline self-defense audit
