@@ -325,16 +325,22 @@ def export_sarif(summary: dict[str, Any]) -> dict[str, Any]:
     results = []
     for f in summary.get("findings", []):
         loc = f.get("location", "unknown:1")
-        file_part, _, line_part = loc.rpartition(":")
-        uri = file_part if file_part else loc
-        try:
-            start_line = max(1, int(line_part.split()[0]))
-        except ValueError:
+        if f.get("tool") == "trivy" or " (" in loc:
+            uri = "Dockerfile"
             start_line = 1
+        else:
+            file_part, _, line_part = loc.rpartition(":")
+            uri = file_part.replace("\\", "/") if file_part else "README.md"
+            if ":" in uri or " " in uri:
+                uri = "README.md"
+            try:
+                start_line = max(1, int(line_part.split()[0]))
+            except ValueError:
+                start_line = 1
         results.append({
             "ruleId": f["id"],
             "level": level_map.get(f["severity"], "warning"),
-            "message": {"text": f"[{f['tool']}] {f['message']} (risk={f['risk_points']}, reachable={f['reachable']})"},
+            "message": {"text": f"[{f['tool']}] {loc} — {f['message']} (risk={f['risk_points']}, reachable={f['reachable']})"},
             "locations": [{
                 "physicalLocation": {
                     "artifactLocation": {"uri": uri},
