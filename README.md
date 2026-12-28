@@ -2,42 +2,112 @@
 
 > *A mechanical door latch: either it clicks shut or the build stays blocked.*
 
-A modern, zero-bloat GitHub Actions security gate that bridges **penetration testing** and **application security engineering**.
+**Latch** is a zero-bloat, stdlib-first **Application Security Posture Management (ASPM) & CI/CD Security Gate** for GitHub Actions. It bridges **penetration testing** and **application security engineering** by replacing noisy multi-scanner sprawl with a single risk-weighted policy gate, supply-chain self-defense, exploitability triage, and audit-ready evidence.
 
-## What It Solves (Why Standard CI/CD Pipelines Fail)
-1. **Alert fatigue** → `scripts/risk_gate.py` normalizes Semgrep, Trivy, Gitleaks, and `pip-audit` findings into one risk-weighted score instead of raw alert counts.
-2. **Permanent "ignore" comments** → `.aegis/waivers.json` enforces **time-boxed expiring waivers**; expired waivers automatically fail the build.
-3. **Disconnected pentesting & CI** → `tests/test_security.py` runs executable exploit-regression tests (SQLi, path traversal, command injection, secret check) on every push.
-4. **Fragmented reports** → `scripts/report.py` outputs a single dark-mode HTML dashboard (`reports/security-report.html`), Markdown Job Summary, and machine-readable JSON.
-5. **Supply-chain blindness** → Generates a CycloneDX SBOM (`reports/sbom.cdx.json`) alongside Trivy container scanning and uploads all evidence as a CI artifact.
+---
+
+## Why Latch Exists (Problems It Solves)
+
+| Common CI/CD Security Problem | How Latch Solves It |
+|---|---|
+| **Alert fatigue** from raw CVE counts | `scripts/risk_gate.py` normalizes Semgrep, Trivy, Gitleaks, `pip-audit`, and `pipeline_audit` findings into **one risk-weighted score** using severity, reachability, and exploitability multipliers. |
+| **Unreachable transitive CVEs blocking builds** | **Python AST reachability** (`ast` module) parses imports in `app/` and dampens unimported packages (`0.25x`), auto-exporting them to **OpenVEX** as `not_affected`. |
+| **No real exploitability signal** | Optional live **CISA KEV** + **FIRST EPSS** enrichment (`--enrich`, offline-safe) amplifies actively exploited CVEs and dampens near-zero-probability ones. |
+| **Permanent "ignore" comments** | `.aegis/waivers.json` enforces **time-boxed expiring waivers**. Expired waivers automatically fail the build. |
+| **CI/CD pipeline supply-chain attacks** | `scripts/pipeline_audit.py` detects floating action tags (enforcing 40-char commit SHAs), overbroad `permissions:`, `pull_request_target` / `workflow_run` misuse, and ForkJack script-injection (`${{ github.event.pull_request.* }}`). |
+| **Malicious packages running during `pip install`** | `scripts/dep_firewall.py` runs **pre-install** to catch typosquatting (`difflib`), unpinned versions, missing `--hash=sha256`, and packages published `<72h` ago (PyPI JSON API). |
+| **Legacy repos turning off security gates** | **Diff-aware PR ratchet** (`--baseline`) tracks existing debt separately and blocks net-new high-risk findings. |
+| **Disconnected pentesting & CI** | `tests/test_security.py` runs executable exploit-regression tests, and `scripts/live_probe.py` probes the running container for security headers and live SQLi / path traversal rejection. |
+| **Fragmented audit evidence** | Generates a dark-mode **HTML report**, **Markdown Job Summary**, **SARIF 2.1.0** (inline GitHub Code Scanning), **OpenVEX v0.2.0**, **CycloneDX SBOM + diff**, and a SHA-256 **Evidence Bundle** (`zip`) mapped to **OWASP Top 10**, **NIST SSDF**, and **SOC 2 CC7.1**. |
+| **AI-era / agentic readiness** | Includes custom Semgrep guardrails for LLM anti-patterns (`verify=False`, `eval`/`exec`, `pickle`, wildcard CORS `*`) and a stdio JSON-RPC **MCP server** (`scripts/mcp_server.py`). |
+
+---
+
+## How It Works
+
+```text
+Push / PR / Manual Dispatch
+  │
+  ├─ 1. Pipeline Self-Defense    ── scripts/pipeline_audit.py   (SHA-pinning, perms, ForkJack)
+  ├─ 2. Pre-Install Dep Firewall ── scripts/dep_firewall.py     (typosquat, pins, hashes, 72h age)
+  ├─ 3. SAST + AI Guardrails     ── Semgrep (.aegis/semgrep-rules.yml + p/python)
+  ├─ 4. Secret Scanning          ── Gitleaks (.gitleaks.toml)
+  ├─ 5. Dependency SCA           ── pip-audit (requirements.txt)
+  ├─ 6. Container Build & Scan   ── Docker (non-root) + Trivy CLI (--ignore-unfixed)
+  ├─ 7. SBOM + Diff + SLSA       ── Trivy CycloneDX + sbom_diff.py + actions/attest-build-provenance
+  ├─ 8. Exploit Regression Tests ── unittest (tests/test_security.py)
+  ├─ 9. Risk-Weighted Gate       ── scripts/risk_gate.py (KEV + EPSS + AST + Waivers + Ratchet)
+  └─ 10. Evidence & Reporting    ── report.py (HTML/MD) + OpenVEX + SARIF (Code Scanning) + ZIP Bundle
+```
+
+---
+
+## Verified Results
+
+### Local Test Suite & Live Internet Checks
+- **Unit & Regression Tests:** `python -m unittest discover -s tests -p "test_*.py" -v` → **15/15 PASS** (`0.03s–0.07s`)
+  - Hardened app blocks SQLi, path traversal, command injection, and has no hardcoded secrets.
+  - Risk gate dampens unreachable deps (exported to OpenVEX), blocks KEV CVEs, respects baseline ratchet, exports SARIF 2.1.0, and fails on expired waivers.
+  - Pipeline auditor detects floating action tags, overbroad permissions, `pull_request_target` checkouts, and ForkJack script injection.
+  - Dependency firewall detects typosquats and unpinned versions.
+  - Evidence bundle creates a valid SHA-256 `manifest.json`.
+- **CISA KEV (live):** Fetched **1,867** exploited CVEs; `CVE-2021-44228` (Log4Shell) detected (`True`).
+- **FIRST EPSS (live):** `CVE-2021-44228` exploit probability returned **`0.99999`**.
+- **PyPI Cooldown (live):** Verified `requests==2.32.3` release age `>= 72h` (`True`).
+- **Live Dynamic Probe:** Ran `app/main.py` on `127.0.0.1:18080` → `/health` `200` (`X-Content-Type-Options: nosniff`), SQLi payload `404`, path traversal `403` (**PASS**).
+- **Evidence Bundle:** Packaged **8 files** with SHA-256 hashes into `reports/aegisgate-evidence-bundle.zip`.
+
+### GitHub Actions CI/CD Run
+- **SARIF Upload:** Successfully uploaded and processed by **GitHub Code Scanning** (`github/codeql-action/upload-sarif@v4`).
+- **Trivy CLI:** Installed directly from `aquasecurity/trivy` (resilient against deleted/hijacked action tags) with `--ignore-unfixed --severity CRITICAL,HIGH`.
+- **Before / After Proof:**
+  - `scan_insecure_demo = false` → scans hardened `app/main.py` (**PASS**)
+  - `scan_insecure_demo = true` → scans deliberately vulnerable `examples/insecure_app.py` (SQLi, command injection, path traversal, fake `sk_live_` secret) (**FAIL**)
+
+---
 
 ## Project Structure
+
 ```text
-aegis-gate/
+Latch/
 ├── .github/workflows/security-gate.yml   # Full CI/CD security pipeline
 ├── .aegis/
 │   ├── policy.json                       # Risk weights & failure thresholds
 │   ├── waivers.json                      # Time-boxed expiring waivers
-│   └── semgrep-rules.yml                 # Custom SAST rules (SQLi, CMDi, secrets)
+│   └── semgrep-rules.yml                 # Custom SAST + AI-era guardrail rules
 ├── .gitleaks.toml                        # Secret scanning rules
-├── app/main.py                           # Hardened demo app (PASSES pipeline)
-├── examples/insecure_app.py              # Deliberately vulnerable twin (FAILS pipeline)
+├── app/main.py                           # Hardened stdlib HTTP app (PASSES gate)
+├── examples/insecure_app.py              # Deliberately vulnerable twin (FAILS gate)
 ├── scripts/
-│   ├── risk_gate.py                      # Risk-weighted policy engine
-│   └── report.py                         # Unified HTML + Markdown report generator
-├── tests/test_security.py                # Executable security regression tests
+│   ├── risk_gate.py                      # Risk-weighted policy engine (KEV/EPSS/AST/OpenVEX/SARIF)
+│   ├── pipeline_audit.py                 # CI/CD self-defense (SHA-pinning, perms, ForkJack)
+│   ├── dep_firewall.py                   # Pre-install dependency firewall
+│   ├── live_probe.py                     # Dynamic runtime HTTP security probe
+│   ├── sbom_diff.py                      # CycloneDX SBOM Added/Removed/Upgraded diff
+│   ├── evidence_bundle.py                # SHA-256 audit-ready zip evidence bundle
+│   ├── report.py                         # Dark-mode HTML + Markdown report (OWASP/NIST/SOC 2)
+│   └── mcp_server.py                     # Stdio JSON-RPC MCP wrapper for coding agents
+├── tests/test_security.py                # 15 executable security regression tests
 ├── Dockerfile                            # Non-root hardened container image
 └── requirements.txt
 ```
 
-## Quick Start (Local Verification)
-```bash
-python -m unittest discover -s tests -p "test_*.py" -v
-python scripts/risk_gate.py --out reports/security-summary.json
-python scripts/report.py --input reports/security-summary.json
-```
+---
 
-## Before / After Proof
-Trigger the workflow manually (**Actions → AegisGate Security CI/CD Pipeline → Run workflow**) with:
-- `scan_insecure_demo = true` → scans `examples/insecure_app.py`, detects SQLi, command injection, and hardcoded secret, **fails the build**, and attaches the report.
-- `scan_insecure_demo = false` → scans hardened `app/main.py`, passes all checks, and attaches the clean report + SBOM.
+## Quick Start (Local)
+
+```bash
+# 1. Run all 15 security regression tests
+python -m unittest discover -s tests -p "test_*.py" -v
+
+# 2. Run pre-install dependency firewall & pipeline self-defense audit
+python scripts/dep_firewall.py --requirements requirements.txt --out reports/dep-firewall.json
+python scripts/pipeline_audit.py --dir .github/workflows --out reports/pipeline-audit.json --warn-only
+
+# 3. Evaluate risk gate (outputs JSON, OpenVEX, SARIF)
+python scripts/risk_gate.py --enrich --out reports/security-summary.json --openvex reports/openvex.json --sarif reports/aegisgate.sarif
+
+# 4. Generate HTML/Markdown report & SHA-256 evidence bundle
+python scripts/report.py --input reports/security-summary.json
+python scripts/evidence_bundle.py --reports-dir reports --out reports/aegisgate-evidence-bundle.zip
+```
