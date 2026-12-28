@@ -1,0 +1,14 @@
+title = "AegisGate Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "aegis-fake-demo-sk-live"
+description = "Detects Stripe-style live API keys (including demo pattern)"
+regex = '''sk_live_[A-Za-z0-9_]{16,}'''
+tags = ["secret", "api-key"]
+
+[allowlist]
+description = "Allow intentionally insecure demo fixture ONLY in examples/ when explicitly excluded; disabled by default so detection can be demonstrated."
+paths = []

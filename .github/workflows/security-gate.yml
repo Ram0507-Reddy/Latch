@@ -1,0 +1,152 @@
+name: Latch Security CI/CD Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      scan_insecure_demo:
+        description: "Scan examples/insecure_app.py to demonstrate detection & build failure"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: read
+  security-events: write
+  id-token: write
+  attestations: write
+
+jobs:
+  security-gate:
+    name: Security Checks & Risk Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Run pipeline self-defense audit (SHA-pinning & permissions)
+        run: python scripts/pipeline_audit.py --dir .github/workflows --out reports/pipeline-audit.json --warn-only
+
+      - name: Install Python security tools
+        run: pip install --no-cache-dir semgrep pip-audit
+
+      - name: Run Semgrep SAST + AI-era guardrails
+        run: |
+          TARGET="app"
+          if [ "${{ github.event.inputs.scan_insecure_demo }}" = "true" ]; then
+            TARGET="examples"
+          fi
+          semgrep scan --config .aegis/semgrep-rules.yml --config p/python --json --output reports/semgrep.json "$TARGET" || true
+
+      - name: Run Gitleaks secret scanning
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
+
+      - name: Normalize Gitleaks report if missing
+        run: |
+          if [ ! -f reports/gitleaks.json ]; then
+            echo '[]' > reports/gitleaks.json
+          fi
+
+      - name: Run dependency vulnerability check (pip-audit)
+        run: pip-audit -r requirements.txt -f json -o reports/pip-audit.json || true
+
+      - name: Build container image
+        run: docker build -t aegis-gate-demo:ci .
+
+      - name: Run Trivy container & filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: aegis-gate-demo:ci
+          format: json
+          output: reports/trivy.json
+          severity: CRITICAL,HIGH,MEDIUM,LOW
+          exit-code: "0"
+
+      - name: Generate CycloneDX SBOM
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: aegis-gate-demo:ci
+          format: cyclonedx
+          output: reports/sbom.cdx.json
+          exit-code: "0"
+
+      - name: Diff CycloneDX SBOM
+        run: python scripts/sbom_diff.py --old reports/sbom-prev.cdx.json --new reports/sbom.cdx.json --out reports/sbom-diff.md
+
+      - name: Attest SBOM build provenance (SLSA)
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v1
+        continue-on-error: true
+        with:
+          subject-path: reports/sbom.cdx.json
+
+      - name: Run executable security regression tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Enforce AegisGate risk-weighted policy gate (KEV/EPSS + AST + OpenVEX + SARIF)
+        id: gate
+        run: |
+          set +e
+          python scripts/risk_gate.py \
+            --policy .aegis/policy.json \
+            --waivers .aegis/waivers.json \
+            --semgrep reports/semgrep.json \
+            --trivy reports/trivy.json \
+            --gitleaks reports/gitleaks.json \
+            --pip-audit reports/pip-audit.json \
+            --pipeline-audit reports/pipeline-audit.json \
+            --app-dir app \
+            --enrich \
+            --out reports/security-summary.json \
+            --openvex reports/openvex.json \
+            --sarif reports/aegisgate.sarif
+          GATE_EXIT=$?
+          python scripts/report.py \
+            --input reports/security-summary.json \
+            --html reports/security-report.html \
+            --md reports/security-summary.md
+          cat reports/security-summary.md >> "$GITHUB_STEP_SUMMARY"
+          cat reports/sbom-diff.md >> "$GITHUB_STEP_SUMMARY"
+          exit $GATE_EXIT
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('reports/aegisgate.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: reports/aegisgate.sarif
+
+      - name: Upload security report, OpenVEX, SARIF & SBOM artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: latch-security-report
+          path: |
+            reports/security-report.html
+            reports/security-summary.json
+            reports/security-summary.md
+            reports/pipeline-audit.json
+            reports/openvex.json
+            reports/aegisgate.sarif
+            reports/sbom.cdx.json
+            reports/sbom-diff.md
+          retention-days: 30

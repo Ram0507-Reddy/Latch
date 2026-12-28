@@ -1,0 +1,2 @@
+# Runtime uses Python stdlib only for minimal attack surface and zero transitive CVEs.
+# Dev/CI scanners are installed inside GitHub Actions jobs.

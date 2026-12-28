@@ -1,0 +1,79 @@
+rules:
+  - id: aegis-sqli-fstring
+    languages: [python]
+    severity: ERROR
+    message: Possible SQL injection via f-string passed to execute(). Use parameterized queries (?).
+    metadata:
+      cwe: "CWE-89"
+      owasp: "A03:2021 - Injection"
+      confidence: HIGH
+    pattern-either:
+      - pattern: |
+          $Q = f"...{$X}..."
+          ...
+          $CONN.execute($Q)
+      - pattern: $CONN.execute(f"...{$X}...")
+
+  - id: aegis-command-injection-shell-true
+    languages: [python]
+    severity: ERROR
+    message: Subprocess invoked with shell=True. Pass an argument list with shell=False and validate inputs against an allowlist.
+    metadata:
+      cwe: "CWE-78"
+      owasp: "A03:2021 - Injection"
+      confidence: HIGH
+    pattern-either:
+      - pattern: subprocess.check_output(..., shell=True, ...)
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+
+  - id: aegis-hardcoded-api-key
+    languages: [python]
+    severity: ERROR
+    message: Hardcoded API key or secret detected. Load credentials from environment variables or a secret manager.
+    metadata:
+      cwe: "CWE-798"
+      owasp: "A07:2021 - Identification and Authentication Failures"
+      confidence: HIGH
+    pattern-regex: "(?i)(api_key|secret|token|password)\\s*=\\s*['\"][A-Za-z0-9_\\-]{16,}['\"]"
+
+  # --- AI-Generated Code Guardrails ---
+  - id: aegis-ai-disabled-tls-verify
+    languages: [python]
+    severity: ERROR
+    message: Disabled TLS certificate verification (verify=False). Common AI-generated shortcut that enables MITM attacks.
+    metadata:
+      cwe: "CWE-295"
+      category: "ai-guardrail"
+    pattern-regex: "verify\\s*=\\s*False"
+
+  - id: aegis-ai-unsafe-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: Dynamic eval()/exec() detected. Replace with ast.literal_eval() or an explicit parser.
+    metadata:
+      cwe: "CWE-94"
+      category: "ai-guardrail"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: aegis-ai-unsafe-pickle
+    languages: [python]
+    severity: ERROR
+    message: Unsafe pickle deserialization detected. Use JSON or signed payloads instead of pickle.loads/load.
+    metadata:
+      cwe: "CWE-502"
+      category: "ai-guardrail"
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+
+  - id: aegis-ai-permissive-cors
+    languages: [python]
+    severity: WARNING
+    message: Overly permissive wildcard CORS ('*') detected. Restrict allowed origins explicitly.
+    metadata:
+      cwe: "CWE-942"
+      category: "ai-guardrail"
+    pattern-regex: "Access-Control-Allow-Origin['\"]?\\s*[:,]\\s*['\"]\\*['\"]"

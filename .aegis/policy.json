@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "thresholds": {
+    "fail_on_severity": ["CRITICAL", "HIGH"],
+    "max_risk_score": 100,
+    "fail_on_secrets": true,
+    "fail_on_expired_waiver": true
+  },
+  "weights": {
+    "CRITICAL": 100,
+    "HIGH": 60,
+    "ERROR": 60,
+    "MEDIUM": 20,
+    "WARNING": 20,
+    "LOW": 5,
+    "INFO": 0
+  },
+  "multipliers": {
+    "reachable": 1.25,
+    "kev_or_exploited": 1.5,
+    "secret": 2.0
+  }
+}

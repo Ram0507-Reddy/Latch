@@ -1,0 +1,10 @@
+{
+  "waivers": [
+    {
+      "id": "DEMO-LOW-001",
+      "reason": "Example time-boxed waiver showing how AegisGate prevents permanent ignores.",
+      "owner": "@appsec-team",
+      "expires": "2027-06-30"
+    }
+  ]
+}
