@@ -63,6 +63,42 @@ def collect_imported_modules(source_dir: Path) -> set[str]:
     return imports
 
 
+def collect_called_functions(source_dir: Path) -> set[str]:
+    """Parse Python files with stdlib ast to collect called function names (pkg.func / func)."""
+    calls: set[str] = set()
+    if not source_dir.exists():
+        return calls
+    for py_file in source_dir.rglob("*.py"):
+        try:
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Attribute):
+                    owner = node.func.value.id if isinstance(node.func.value, ast.Name) else ""
+                    if owner:
+                        calls.add(f"{owner}.{node.func.attr}")
+                    calls.add(node.func.attr)
+                elif isinstance(node.func, ast.Name):
+                    calls.add(node.func.id)
+    return calls
+
+
+def context_multiplier(context: dict[str, Any] | None) -> float:
+    """Compute blast-radius multiplier from optional cloud/runtime context.json."""
+    if not context:
+        return 1.0
+    m = 1.0
+    if context.get("internet_facing"):
+        m *= 1.5
+    if context.get("has_pii"):
+        m *= 1.3
+    if context.get("iam_admin"):
+        m *= 1.4
+    return round(m, 2)
+
+
 def fetch_kev_set(timeout: int = 5) -> set[str]:
     try:
         with urllib.request.urlopen(KEV_URL, timeout=timeout) as resp:

@@ -11,14 +11,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.main import get_user, health_check_host, init_db, read_public_file  # noqa: E402
+from scripts.autofix import suggest_fixes  # noqa: E402
 from scripts.cbom_scan import scan_file as cbom_scan_file  # noqa: E402
-from scripts.dep_firewall import scan_pth_hooks, scan_requirements  # noqa: E402
+from scripts.dep_firewall import scan_package_json, scan_pth_hooks, scan_requirements  # noqa: E402
 from scripts.evidence_bundle import build_bundle  # noqa: E402
 from scripts.iac_audit import audit_dockerfile, audit_yaml_manifest  # noqa: E402
 from scripts.material_diff import analyze_file  # noqa: E402
 from scripts.mcp_audit import audit_mcp_config  # noqa: E402
 from scripts.pipeline_audit import audit_workflow  # noqa: E402
-from scripts.risk_gate import evaluate, export_openvex, export_sarif, fingerprint  # noqa: E402
+from scripts.risk_gate import collect_called_functions, context_multiplier, evaluate, export_openvex, export_sarif, fingerprint  # noqa: E402
 from scripts.sbom_diff import diff_sboms  # noqa: E402
 from scripts.verify_bundle import verify_bundle  # noqa: E402
 
@@ -247,6 +248,28 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
             pth.write_text("import os; os.system('id')\n", encoding="utf-8")
             rules = {f["rule"] for f in scan_pth_hooks(Path(td))}
             self.assertIn("latch-pth-startup-hook", rules)
+
+    def test_call_graph_and_context_multiplier(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            py = Path(td) / "app.py"
+            py.write_text("import hashlib\nhashlib.sha256(b'x')\n", encoding="utf-8")
+            calls = collect_called_functions(Path(td))
+            self.assertIn("hashlib.sha256", calls)
+        self.assertGreater(context_multiplier({"internet_facing": True, "has_pii": True}), 1.5)
+
+    def test_autofix_generates_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            py = Path(td) / "svc.py"
+            py.write_text("import hashlib\nhashlib.md5(b'x')\n", encoding="utf-8")
+            patch = suggest_fixes(Path(td))
+            self.assertIn("hashlib.sha256(", patch)
+
+    def test_package_json_unpinned(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            pj = Path(td) / "package.json"
+            pj.write_text('{"dependencies":{"express":"^4.18.0","evil":"latest"}}', encoding="utf-8")
+            rules = {f["rule"] for f in scan_package_json(pj)}
+            self.assertIn("latch-js-unpinned", rules)
 
 
 if __name__ == "__main__":

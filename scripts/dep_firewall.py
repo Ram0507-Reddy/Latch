@@ -132,6 +132,28 @@ def scan_pth_hooks(site_packages: Path) -> list[dict[str, Any]]:
     return findings
 
 
+def scan_package_json(path: Path) -> list[dict[str, Any]]:
+    """Flag unpinned or wildcard JS/TS dependencies in package.json."""
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return []
+    findings: list[dict[str, Any]] = []
+    for section in ("dependencies", "devDependencies"):
+        for pkg, ver in (data.get(section) or {}).items():
+            v = str(ver).strip()
+            if v in {"*", "latest", ""} or v.startswith("^") or v.startswith("~"):
+                findings.append({
+                    "rule": "latch-js-unpinned",
+                    "severity": "MEDIUM" if v in {"*", "latest"} else "LOW",
+                    "location": f"{path}#{section}.{pkg}",
+                    "message": f"JS/TS dependency '{pkg}' uses floating version '{v}'. Pin exact version.",
+                })
+    return findings
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Latch pre-install dependency firewall")
     ap.add_argument("--requirements", default="requirements.txt")
