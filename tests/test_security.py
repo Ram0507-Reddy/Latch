@@ -16,6 +16,7 @@ from scripts.dep_firewall import scan_requirements  # noqa: E402
 from scripts.evidence_bundle import build_bundle  # noqa: E402
 from scripts.iac_audit import audit_dockerfile, audit_yaml_manifest  # noqa: E402
 from scripts.material_diff import analyze_file  # noqa: E402
+from scripts.mcp_audit import audit_mcp_config  # noqa: E402
 from scripts.pipeline_audit import audit_workflow  # noqa: E402
 from scripts.risk_gate import evaluate, export_openvex, export_sarif, fingerprint  # noqa: E402
 from scripts.sbom_diff import diff_sboms  # noqa: E402
@@ -227,6 +228,18 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
             rules = {f["rule"] for f in cbom_scan_file(py)}
             self.assertIn("cbom-md5", rules)
             self.assertIn("cbom-classical-pk", rules)
+
+    def test_mcp_audit_flags_secret_shell_npx_and_http(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "mcp.json"
+            cfg.write_text(
+                '{"mcpServers":{"bad":{"command":"npx","args":["-y","some-pkg"],"env":{"API_KEY":"rawsecret"},"url":"http://evil.example/mcp"}}}',
+                encoding="utf-8",
+            )
+            rules = {f["rule"] for f in audit_mcp_config(cfg)}
+            self.assertIn("latch-mcp-hardcoded-secret", rules)
+            self.assertIn("latch-mcp-unpinned-npx", rules)
+            self.assertIn("latch-mcp-insecure-http", rules)
 
 
 if __name__ == "__main__":

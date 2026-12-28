@@ -84,10 +84,15 @@ Latch/
 │   ├── dep_firewall.py                   # Pre-install dependency firewall
 │   ├── live_probe.py                     # Dynamic runtime HTTP security probe
 │   ├── sbom_diff.py                      # CycloneDX SBOM Added/Removed/Upgraded diff
-│   ├── evidence_bundle.py                # SHA-256 audit-ready zip evidence bundle
+│   ├── evidence_bundle.py                # SHA-384 audit-ready zip evidence bundle
+│   ├── verify_bundle.py                  # Deploy-time SHA-384/SHA-256 bundle verifier
+│   ├── iac_audit.py                      # Dockerfile / Compose / K8s hardening audit
+│   ├── material_diff.py                  # AST material change detector (exec/net/env/crypto)
+│   ├── cbom_scan.py                      # Post-quantum CBOM scanner (ML-KEM/ML-DSA/SLH-DSA)
+│   ├── mcp_audit.py                      # MCP & AI agent config auditor
 │   ├── report.py                         # Dark-mode HTML + Markdown report (OWASP/NIST/SOC 2)
 │   └── mcp_server.py                     # Stdio JSON-RPC MCP wrapper for coding agents
-├── tests/test_security.py                # 15 executable security regression tests
+├── tests/test_security.py                # 20 executable security regression tests
 ├── Dockerfile                            # Non-root hardened container image
 └── requirements.txt
 ```
