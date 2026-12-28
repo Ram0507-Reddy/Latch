@@ -77,3 +77,25 @@ rules:
       cwe: "CWE-942"
       category: "ai-guardrail"
     pattern-regex: "Access-Control-Allow-Origin['\"]?\\s*[:,]\\s*['\"]\\*['\"]"
+
+  # --- Post-Quantum / Crypto-Agility Readiness ---
+  - id: latch-pq-legacy-hash
+    languages: [python]
+    severity: WARNING
+    message: Legacy hash primitive (MD5/SHA-1) detected. Migrate to SHA-256/SHA-3 for post-quantum readiness.
+    metadata:
+      cwe: "CWE-327"
+      category: "crypto-agility"
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+
+  # --- AI Supply Chain Guardrails ---
+  - id: latch-ai-trust-remote-code
+    languages: [python]
+    severity: ERROR
+    message: trust_remote_code=True executes arbitrary remote scripts when loading ML models. Disable it or pin a vetted commit SHA.
+    metadata:
+      cwe: "CWE-94"
+      category: "ai-supply-chain"
+    pattern-regex: "trust_remote_code\\s*=\\s*True"

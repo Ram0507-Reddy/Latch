@@ -20,6 +20,7 @@ PERM_RE = re.compile(r"^\s*([a-z-]+):\s*(write|write-all)\b", re.IGNORECASE)
 PR_TARGET_RE = re.compile(r"(?:^|\bon:\s*)(?:pull_request_target|workflow_run)\b")
 UNSAFE_CHECKOUT_RE = re.compile(r"github\.event\.pull_request\.head\.(sha|ref)")
 SCRIPT_INJECTION_RE = re.compile(r"\$\{\{\s*github\.event\.pull_request\.(title|body|head\.ref|head\.label)\s*\}\}")
+LONG_LIVED_KEY_RE = re.compile(r"\b(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AZURE_CREDENTIALS|GOOGLE_APPLICATION_CREDENTIALS)\b")
 
 
 def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, Any]]:
@@ -78,6 +79,14 @@ def audit_workflow(path: Path, allow_floating: bool = False) -> list[dict[str, A
                 "severity": "CRITICAL",
                 "location": f"{path}:{idx}",
                 "message": "Untrusted github.event.pull_request.* interpolation inside workflow (ForkJack/script injection risk).",
+            })
+
+        if LONG_LIVED_KEY_RE.search(line):
+            findings.append({
+                "rule": "latch-long-lived-cloud-key",
+                "severity": "HIGH",
+                "location": f"{path}:{idx}",
+                "message": f"Long-lived cloud credential '{LONG_LIVED_KEY_RE.search(line).group(1)}' referenced. Prefer short-lived OIDC (id-token: write).",
             })
 
     return findings

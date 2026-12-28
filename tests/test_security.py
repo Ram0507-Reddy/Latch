@@ -13,9 +13,12 @@ sys.path.insert(0, str(ROOT))
 from app.main import get_user, health_check_host, init_db, read_public_file  # noqa: E402
 from scripts.dep_firewall import scan_requirements  # noqa: E402
 from scripts.evidence_bundle import build_bundle  # noqa: E402
+from scripts.iac_audit import audit_dockerfile, audit_yaml_manifest  # noqa: E402
+from scripts.material_diff import analyze_file  # noqa: E402
 from scripts.pipeline_audit import audit_workflow  # noqa: E402
 from scripts.risk_gate import evaluate, export_openvex, export_sarif, fingerprint  # noqa: E402
 from scripts.sbom_diff import diff_sboms  # noqa: E402
+from scripts.verify_bundle import verify_bundle  # noqa: E402
 
 
 class TestHardenedApp(unittest.TestCase):
@@ -183,6 +186,38 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
             manifest = build_bundle(rdir, out_zip)
             self.assertTrue(out_zip.exists())
             self.assertIn("security-summary.json", manifest["files"])
+            self.assertEqual(verify_bundle(out_zip), [])
+
+    def test_oidc_long_lived_key_flagged(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            wf = Path(td) / "deploy.yml"
+            wf.write_text("env:\n  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_KEY }}\n", encoding="utf-8")
+            rules = {f["rule"] for f in audit_workflow(wf)}
+            self.assertIn("latch-long-lived-cloud-key", rules)
+
+    def test_iac_audit_flags_root_latest_and_privileged(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            df = Path(td) / "Dockerfile"
+            df.write_text("FROM python:latest\nEXPOSE 5678\n", encoding="utf-8")
+            rules = {f["rule"] for f in audit_dockerfile(df)}
+            self.assertIn("latch-iac-latest-tag", rules)
+            self.assertIn("latch-iac-root-user", rules)
+            self.assertIn("latch-iac-debug-port", rules)
+
+            k8s = Path(td) / "k8s.yml"
+            k8s.write_text("privileged: true\nhostNetwork: true\n", encoding="utf-8")
+            krules = {f["rule"] for f in audit_yaml_manifest(k8s)}
+            self.assertIn("latch-iac-privileged", krules)
+            self.assertIn("latch-iac-host-network", krules)
+
+    def test_material_diff_detects_signals(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            py = Path(td) / "svc.py"
+            py.write_text("import hashlib, os, subprocess\nhashlib.md5(b'x')\nos.getenv('K')\nsubprocess.run(['ls'])\n", encoding="utf-8")
+            sig = analyze_file(py)
+            self.assertEqual(len(sig["legacy_crypto"]), 1)
+            self.assertEqual(len(sig["env_reads"]), 1)
+            self.assertEqual(len(sig["exec_calls"]), 1)
 
 
 if __name__ == "__main__":
