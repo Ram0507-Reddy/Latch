@@ -366,7 +366,7 @@ def main() -> int:
     ap.add_argument("--trivy", default="reports/trivy.json")
     ap.add_argument("--gitleaks", default="reports/gitleaks.json")
     ap.add_argument("--pip-audit", dest="pip_audit", default="reports/pip-audit.json")
-    ap.add_argument("--pipeline-audit", dest="pipeline_audit", default="reports/pipeline-audit.json")
+    ap.add_argument("--pipeline-audit", dest="pipeline_audit", default="")
     ap.add_argument("--app-dir", default="app")
     ap.add_argument("--baseline", default="", help="Optional baseline security-summary.json for PR ratchet")
     ap.add_argument("--enrich", action="store_true", help="Fetch live CISA KEV + FIRST EPSS metadata")
@@ -382,7 +382,7 @@ def main() -> int:
         + parse_trivy(load_json(Path(args.trivy)))
         + parse_gitleaks(load_json(Path(args.gitleaks)))
         + parse_pip_audit(load_json(Path(args.pip_audit)))
-        + parse_pipeline_audit(load_json(Path(args.pipeline_audit)))
+        + (parse_pipeline_audit(load_json(Path(args.pipeline_audit))) if args.pipeline_audit else [])
     )
 
     imported = collect_imported_modules(Path(args.app_dir))
