@@ -58,6 +58,13 @@ Push / PR / Manual Dispatch
 - **Fuzz Smoke Gate:** `python scripts/fuzz_smoke.py` caught a real `UnicodeEncodeError` crash on surrogate `\ud800` in `get_user()`, fixed in `app/main.py`, and now passes **13/13 adversarial payloads × 3 boundaries** (**PASS**).
 - **Evidence Bundle:** Packaged **8 files** with **SHA-384** manifest integrity hashes into `reports/aegisgate-evidence-bundle.zip` and verified via `scripts/verify_bundle.py`.
 
+### External Benchmark (`simplest-sast-vulnerable`, 2026-12-28)
+Combined `iac_audit.py` + `cbom_scan.py` + `dep_firewall.py` outputs evaluated by `scripts/risk_gate.py`:
+- **Verdict:** **`FAIL`** — **Risk Score: `200.0 / 100.0`**
+- **Blocking findings:** `HIGH latch-iac-root-user` (`75.0 pts`), `HIGH cbom-md5` (`75.0 pts`)
+- **Other findings:** `MEDIUM latch-iac-latest-tag` (`25.0 pts`), 4× `LOW aegis-dep-missing-hash` (`6.2 pts` each)
+- **AST reachability catch:** Fixed a real-world PyPI alias gap (`pyyaml`→`yaml`, `psycopg2-binary`→`psycopg2`) in `scripts/risk_gate.py` so all 4 imported packages (`Flask`, `lxml`, `pyyaml`, `psycopg2-binary`) now accurately report `reachable=True`.
+
 ### GitHub Actions CI/CD Run
 - **SARIF Upload:** Successfully uploaded and processed by **GitHub Code Scanning** (`github/codeql-action/upload-sarif@v4`).
 - **Trivy CLI:** Installed directly from `aquasecurity/trivy` (resilient against deleted/hijacked action tags) with `--ignore-unfixed --severity CRITICAL,HIGH`.

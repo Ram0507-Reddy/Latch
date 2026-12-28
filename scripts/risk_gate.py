@@ -23,6 +23,14 @@ from typing import Any
 
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 EPSS_URL = "https://api.first.org/data/v1/epss?cve="
+IMPORT_ALIASES = {
+    "pyyaml": "yaml",
+    "psycopg2_binary": "psycopg2",
+    "pillow": "pil",
+    "beautifulsoup4": "bs4",
+    "scikit_learn": "sklearn",
+    "python_dotenv": "dotenv",
+}
 
 
 def load_json(path: Path) -> Any:
@@ -216,7 +224,8 @@ def evaluate(
         reachable = f.get("reachable", True)
         if pkg and imported_modules is not None:
             norm_pkg = pkg.lower().replace("-", "_")
-            if norm_pkg not in imported_modules:
+            import_name = IMPORT_ALIASES.get(norm_pkg, norm_pkg)
+            if norm_pkg not in imported_modules and import_name not in imported_modules:
                 reachable = False
 
         in_kev = f["id"] in kev_set
