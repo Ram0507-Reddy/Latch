@@ -90,7 +90,7 @@ def scan_requirements(path: Path, online: bool = False, min_age_hours: int = 72)
 
         if not req["has_hash"]:
             findings.append({
-                "rule": "aegis-dep-missing-hash",
+                "rule": "latch-dep-missing-hash",
                 "severity": "LOW",
                 "location": loc,
                 "message": f"Dependency '{req['name']}' has no --hash=sha256 integrity pin.",

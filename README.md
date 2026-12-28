@@ -62,8 +62,8 @@ Push / PR / Manual Dispatch
 Combined `iac_audit.py` + `cbom_scan.py` + `dep_firewall.py` outputs evaluated by `scripts/risk_gate.py`:
 - **Verdict:** **`FAIL`** — **Risk Score: `200.0 / 100.0`**
 - **Blocking findings:** `HIGH latch-iac-root-user` (`75.0 pts`), `HIGH cbom-md5` (`75.0 pts`)
-- **Other findings:** `MEDIUM latch-iac-latest-tag` (`25.0 pts`), 4× `LOW aegis-dep-missing-hash` (`6.2 pts` each)
-- **AST reachability catch:** Fixed a real-world PyPI alias gap (`pyyaml`→`yaml`, `psycopg2-binary`→`psycopg2`) in `scripts/risk_gate.py` so all 4 imported packages (`Flask`, `lxml`, `pyyaml`, `psycopg2-binary`) now accurately report `reachable=True`.
+- **Other findings:** `MEDIUM latch-iac-latest-tag` (`25.0 pts`), 4× `LOW latch-dep-missing-hash` (`6.2 pts` each)
+- **AST reachability catch (Lesson Learned):** Running against an unseen repo exposed a real-world PyPI alias gap (`pyyaml`→`yaml`, `psycopg2-binary`→`psycopg2`) that unit tests alone missed. Fixed with an offline-safe `IMPORT_ALIASES` map in `scripts/risk_gate.py` so all 4 imported packages accurately report `reachable=True` (future upgrade: `importlib.metadata.packages_distributions()` when packages are installed).
 
 ### GitHub Actions CI/CD Run
 - **SARIF Upload:** Successfully uploaded and processed by **GitHub Code Scanning** (`github/codeql-action/upload-sarif@v4`).
