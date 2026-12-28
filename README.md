@@ -42,7 +42,7 @@ Push / PR / Manual Dispatch
 
 ---
 
-## Verified Results
+## Verified Results (2026-12-28)
 
 ### Local Test Suite & Live Internet Checks
 - **Unit & Regression Tests:** `python -m unittest discover -s tests -p "test_*.py" -v` → **15/15 PASS** (`0.03s–0.07s`)
@@ -111,3 +111,12 @@ python scripts/risk_gate.py --enrich --out reports/security-summary.json --openv
 python scripts/report.py --input reports/security-summary.json
 python scripts/evidence_bundle.py --reports-dir reports --out reports/aegisgate-evidence-bundle.zip
 ```
+
+---
+
+## Threat Model & Limitations
+
+- **AST reachability** inspects static `import` / `from ... import` statements in `app/`; dynamic imports (`__import__`, `importlib.import_module`) are not traced.
+- **Offline fallback:** When CISA KEV, FIRST EPSS, or PyPI JSON APIs are unreachable, enrichment degrades gracefully to static policy weights without failing the run.
+- **SHA pinning:** `pipeline_audit.py` currently runs in advisory (`--warn-only`) mode in CI until third-party GitHub Action tags are pinned to 40-char commit SHAs.
+
