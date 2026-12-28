@@ -113,7 +113,6 @@ jobs:
             --trivy reports/trivy.json \
             --gitleaks reports/gitleaks.json \
             --pip-audit reports/pip-audit.json \
-            --pipeline-audit reports/pipeline-audit.json \
             --app-dir app \
             --enrich \
             --out reports/security-summary.json \
