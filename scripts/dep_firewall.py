@@ -108,15 +108,42 @@ def scan_requirements(path: Path, online: bool = False, min_age_hours: int = 72)
     return findings
 
 
+def scan_pth_hooks(site_packages: Path) -> list[dict[str, Any]]:
+    """Detect suspicious executable .pth startup hooks (e.g. LiteLLM-style backdoors)."""
+    if not site_packages.exists():
+        return []
+    findings: list[dict[str, Any]] = []
+    for pth in sorted(site_packages.rglob("*.pth")):
+        try:
+            lines = pth.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        for idx, raw in enumerate(lines, start=1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("import ") or "exec(" in line or "eval(" in line or "subprocess" in line:
+                findings.append({
+                    "rule": "latch-pth-startup-hook",
+                    "severity": "CRITICAL",
+                    "location": f"{pth}:{idx}",
+                    "message": f"Executable .pth startup hook detected: {line[:80]}",
+                })
+    return findings
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="AegisGate pre-install dependency firewall")
     ap.add_argument("--requirements", default="requirements.txt")
+    ap.add_argument("--site-packages", default="", help="Optional site-packages dir to scan for .pth hooks")
     ap.add_argument("--online", action="store_true", help="Check PyPI 72h release-age cooldown")
     ap.add_argument("--out", default="reports/dep-firewall.json")
     ap.add_argument("--warn-only", action="store_true")
     args = ap.parse_args()
 
     findings = scan_requirements(Path(args.requirements), online=args.online)
+    if args.site_packages:
+        findings.extend(scan_pth_hooks(Path(args.site_packages)))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"findings": findings, "count": len(findings)}, indent=2), encoding="utf-8")

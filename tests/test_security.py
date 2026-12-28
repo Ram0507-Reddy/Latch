@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.main import get_user, health_check_host, init_db, read_public_file  # noqa: E402
 from scripts.cbom_scan import scan_file as cbom_scan_file  # noqa: E402
-from scripts.dep_firewall import scan_requirements  # noqa: E402
+from scripts.dep_firewall import scan_pth_hooks, scan_requirements  # noqa: E402
 from scripts.evidence_bundle import build_bundle  # noqa: E402
 from scripts.iac_audit import audit_dockerfile, audit_yaml_manifest  # noqa: E402
 from scripts.material_diff import analyze_file  # noqa: E402
@@ -240,6 +240,13 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
             self.assertIn("latch-mcp-hardcoded-secret", rules)
             self.assertIn("latch-mcp-unpinned-npx", rules)
             self.assertIn("latch-mcp-insecure-http", rules)
+
+    def test_dep_firewall_flags_suspicious_pth(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            pth = Path(td) / "evil.pth"
+            pth.write_text("import os; os.system('id')\n", encoding="utf-8")
+            rules = {f["rule"] for f in scan_pth_hooks(Path(td))}
+            self.assertIn("latch-pth-startup-hook", rules)
 
 
 if __name__ == "__main__":
