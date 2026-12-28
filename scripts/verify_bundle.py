@@ -22,13 +22,14 @@ def verify_bundle(bundle_path: Path) -> list[str]:
         if "manifest.json" not in names:
             return ["manifest.json missing from evidence bundle"]
         manifest = json.loads(zf.read("manifest.json").decode("utf-8"))
+        algo = manifest.get("algorithm", "SHA-256").lower().replace("-", "")
         for filename, expected_hash in manifest.get("files", {}).items():
             if filename not in names:
                 errors.append(f"Missing artifact in bundle: {filename}")
                 continue
-            actual = hashlib.sha256(zf.read(filename)).hexdigest()
+            actual = hashlib.new(algo, zf.read(filename)).hexdigest()
             if actual != expected_hash:
-                errors.append(f"SHA-256 mismatch for {filename}: expected {expected_hash}, got {actual}")
+                errors.append(f"{manifest.get('algorithm', 'SHA-256')} mismatch for {filename}: expected {expected_hash}, got {actual}")
     return errors
 
 

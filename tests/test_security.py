@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.main import get_user, health_check_host, init_db, read_public_file  # noqa: E402
+from scripts.cbom_scan import scan_file as cbom_scan_file  # noqa: E402
 from scripts.dep_firewall import scan_requirements  # noqa: E402
 from scripts.evidence_bundle import build_bundle  # noqa: E402
 from scripts.iac_audit import audit_dockerfile, audit_yaml_manifest  # noqa: E402
@@ -218,6 +219,14 @@ class TestPipelineAuditAndSbom(unittest.TestCase):
             self.assertEqual(len(sig["legacy_crypto"]), 1)
             self.assertEqual(len(sig["env_reads"]), 1)
             self.assertEqual(len(sig["exec_calls"]), 1)
+
+    def test_cbom_flags_quantum_vulnerable_crypto(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            py = Path(td) / "crypto.py"
+            py.write_text("import hashlib\nhashlib.md5(b'a')\n# DES\nkey = RSA.generate(2048)\n", encoding="utf-8")
+            rules = {f["rule"] for f in cbom_scan_file(py)}
+            self.assertIn("cbom-md5", rules)
+            self.assertIn("cbom-classical-pk", rules)
 
 
 if __name__ == "__main__":
