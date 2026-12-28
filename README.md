@@ -45,7 +45,7 @@ Push / PR / Manual Dispatch
 ## Verified Results (2026-12-28)
 
 ### Local Test Suite & Live Internet Checks
-- **Unit & Regression Tests:** `python -m unittest discover -s tests -p "test_*.py" -v` → **15/15 PASS** (`0.03s–0.07s`)
+- **Unit & Regression Tests:** `python -m unittest discover -s tests -p "test_*.py" -v` → **21/21 PASS** (`0.069s`)
   - Hardened app blocks SQLi, path traversal, command injection, and has no hardcoded secrets.
   - Risk gate dampens unreachable deps (exported to OpenVEX), blocks KEV CVEs, respects baseline ratchet, exports SARIF 2.1.0, and fails on expired waivers.
   - Pipeline auditor detects floating action tags, overbroad permissions, `pull_request_target` checkouts, and ForkJack script injection.
@@ -71,7 +71,9 @@ Push / PR / Manual Dispatch
 
 ```text
 Latch/
-├── .github/workflows/security-gate.yml   # Full CI/CD security pipeline
+├── .github/
+│   ├── CODEOWNERS                        # Requires owner review on workflows, policies, waivers
+│   └── workflows/security-gate.yml       # Full CI/CD security pipeline
 ├── .aegis/
 │   ├── policy.json                       # Risk weights & failure thresholds
 │   ├── waivers.json                      # Time-boxed expiring waivers
@@ -94,7 +96,7 @@ Latch/
 │   ├── fuzz_smoke.py                     # Differential/fuzz smoke gate (13 payloads x 3 boundaries)
 │   ├── report.py                         # Dark-mode HTML + Markdown report (OWASP/NIST/SOC 2)
 │   └── mcp_server.py                     # Stdio JSON-RPC MCP wrapper for coding agents
-├── tests/test_security.py                # 20 executable security regression tests
+├── tests/test_security.py                # 21 executable security regression tests
 ├── Dockerfile                            # Non-root hardened container image
 └── requirements.txt
 ```
@@ -104,7 +106,7 @@ Latch/
 ## Quick Start (Local)
 
 ```bash
-# 1. Run all 20+ security regression tests
+# 1. Run all 21 security regression tests
 python -m unittest discover -s tests -p "test_*.py" -v
 
 # 2. Run pre-install dependency firewall & pipeline self-defense audit
