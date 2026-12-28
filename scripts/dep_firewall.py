@@ -141,7 +141,13 @@ def main() -> int:
     ap.add_argument("--warn-only", action="store_true")
     args = ap.parse_args()
 
-    findings = scan_requirements(Path(args.requirements), online=args.online)
+    findings: list[dict[str, Any]] = []
+    req_path = Path(args.requirements)
+    req_files = [req_path] if req_path.exists() else sorted(Path(".").rglob("requirements*.txt"))
+    if not req_files:
+        print(f"[Latch] Dep Firewall: WARN — no requirements*.txt found (skipped dependency scan)")
+    for rf in req_files:
+        findings.extend(scan_requirements(rf, online=args.online))
     if args.site_packages:
         findings.extend(scan_pth_hooks(Path(args.site_packages)))
     out = Path(args.out)
